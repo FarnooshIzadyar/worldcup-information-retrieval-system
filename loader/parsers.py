@@ -8,6 +8,7 @@ issues surface during development.
 
 import logging
 import re
+import csv
 
 import pandas as pd
 
@@ -38,7 +39,8 @@ def _parse_event_list(raw, context: str = "") -> list[Event]:
         return []
 
     raw_str = str(raw)
-    items = re.findall(r"'(.*?)'(?:,\s*'|\s*\])", raw_str)
+
+    items = next(csv.reader([raw_str.strip("[]")], quotechar="'", skipinitialspace=True), [])
 
     if not items:
         # Single-item cell without list wrapping
@@ -58,9 +60,9 @@ def _parse_event_list(raw, context: str = "") -> list[Event]:
 
         events.append(Event(
             minute=parts[0] if len(parts) > 0 else "",
-            score= parts[1] if len(parts) > 1 else "",
+            score=parts[1] if len(parts) > 1 else "",
             player=parts[2] if len(parts) > 2 else "",
-            extra= " ".join(parts[3:]) if len(parts) > 3 else "",
+            extra=" ".join(parts[3:]) if len(parts) > 3 else "",
         ))
 
     return events
