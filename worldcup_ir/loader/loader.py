@@ -14,14 +14,14 @@ import logging
 
 import pandas as pd
 
-from cleaners import _safe_str, _safe_int, _safe_float
-from parsers import (
+from .cleaners import _safe_str, _safe_int, _safe_float
+from .parsers import (
     _parse_event_list,
     _parse_penalty_goal_field,
     _parse_officials,
     _parse_player_list,
 )
-from models import Match
+from .models import Match
 
 logger = logging.getLogger(__name__)
 

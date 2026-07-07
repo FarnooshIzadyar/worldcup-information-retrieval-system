@@ -12,8 +12,8 @@ import csv
 
 import pandas as pd
 
-from cleaners import _clean_text, _safe_str
-from models import Event
+from .cleaners import _clean_text, _safe_str
+from .models import Event
 
 logger = logging.getLogger(__name__)
 
