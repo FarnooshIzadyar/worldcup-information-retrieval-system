@@ -1,1 +1,1 @@
-# from .preprocessor import preprocess, preprocess_query
+from .preprocessor import preprocess, preprocess_query, generate_variants

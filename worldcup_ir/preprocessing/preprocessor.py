@@ -2,15 +2,17 @@
 Text normalisation and tokenization.
 
 Single responsibility: convert a raw text string into a list of
-normalised tokens. Both the indexer and query processor call this
-module so normalisation is guaranteed to be identical on both sides.
+normalised canonical tokens. Variant generation is intentionally
+separated into generate_variants() so it can be applied at the
+correct stage by both the indexer and query processor independently,
+without inflating TF or DF counts.
 
 Pipeline:
     raw text
         → lowercase
+        → apostrophe normalisation
         → accent stripping
         → tokenization  (preserves intra-word apostrophes: N'Koudou, O'Neill)
-        → token/variant expansion  (N'Koudou → n'koudou, nkoudou, koudou)
         → stopword removal
         → single-char filtering
         → (optional) stemming
@@ -38,36 +40,20 @@ _STOPWORDS: frozenset[str] = frozenset({
 # ---------------------------------------------------------------------------
 # Token pattern
 # ---------------------------------------------------------------------------
-# Preserves intra-word apostrophes so N'Koudou is captured as one unit
-# before expansion rather than being split by the regex itself.
+# Preserves intra-word apostrophes so N'Koudou is captured as one
+# canonical unit before generate_variants() splits it into variants.
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:'[a-z]+)*")
 
-
 # ---------------------------------------------------------------------------
-# Token expansion
+# Apostrophe normalisation
 # ---------------------------------------------------------------------------
-
-def _expand_token(token: str) -> list[str]:
-    """
-    Generate equivalent searchable forms of a token.
-
-    Ensures that any surface form a user might type maps to a hit:
-        "n'koudou" → ["n'koudou", "nkoudou", "koudou"]
-        "o'leary"  → ["o'leary", "oleary", "leary"]
-
-    Single-char variants (e.g. "n" from "n'koudou") are excluded since
-    they are too short to be meaningful and would bloat the index.
-    """
-    variants: set[str] = {token}
-
-    if "'" in token:
-        # Collapsed form: n'koudou → nkoudou
-        variants.add(token.replace("'", ""))
-        # Individual parts: n'koudou → n, koudou
-        variants.update(part for part in token.split("'") if part)
-
-    # Discard single-char variants — they are noise, not signal
-    return sorted(v for v in variants if len(v) > 1)
+# Normalises Unicode apostrophe variants to ASCII before tokenization
+_APOSTROPHE_VARIANTS = str.maketrans({
+    "\u2019": "'",  # right single quotation mark
+    "\u2018": "'",  # left single quotation mark
+    "\u02BC": "'",  # modifier letter apostrophe
+    "\u0060": "'",  # grave accent
+})
 
 
 # ---------------------------------------------------------------------------
@@ -76,31 +62,26 @@ def _expand_token(token: str) -> list[str]:
 
 def preprocess(text: str, stem: bool = False) -> list[str]:
     """
-    Normalise and tokenise a text string.
+    Normalise and tokenize a text string into canonical tokens.
 
     Args:
         text:  Raw document text or query string.
         stem:  Apply Porter stemming when True. Off by default since
                player/team names stem poorly and are the primary search
-               targets. Enable only if recall on common nouns matters.
+               targets.
 
     Returns:
-        Ordered list of normalised, expanded tokens with stopwords removed.
+        Ordered list of normalised canonical tokens with stopwords removed.
     """
-    # Lowercase before NFD so accent categories are predictable
     text = text.lower()
+    text = text.translate(_APOSTROPHE_VARIANTS)
 
     # Strip combining diacritical marks via Unicode decomposition
     text = unicodedata.normalize("NFD", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
 
     raw_tokens = _TOKEN_RE.findall(text)
-
-    tokens: list[str] = []
-    for token in raw_tokens:
-        if token in _STOPWORDS:
-            continue
-        tokens.extend(_expand_token(token))
+    tokens = [t for t in raw_tokens if t not in _STOPWORDS and len(t) > 1]
 
     if stem:
         tokens = _stem(tokens)
@@ -110,14 +91,37 @@ def preprocess(text: str, stem: bool = False) -> list[str]:
 
 def preprocess_query(query: str, stem: bool = False) -> list[str]:
     """
-    Normalise a user query string.
+    Normalise a user query string into canonical tokens.
 
-    Identical pipeline to preprocess() — kept as a separate entry point
-    so the query processor can add query-specific logic later (e.g.
-    handling field-scoped syntax like `referee:marciniak`) without
-    touching the document preprocessing path.
+    Kept separate from preprocess() so the query processor can add
+    query-specific logic (e.g. field-scoped syntax like `referee:marciniak`)
+    without touching the document preprocessing path.
     """
     return preprocess(query, stem=stem)
+
+
+def generate_variants(token: str) -> list[str]:
+    """
+    Generate all searchable surface forms of a canonical token.
+
+    Called at index time (per document token) and query time (per query
+    token) so both sides expand identically. All variants are indexed
+    at the same token position to prevent TF/DF inflation.
+
+    Examples:
+        "n'koudou" -> ["koudou", "n'koudou", "nkoudou"]
+        "oleary"   -> ["oleary"]
+        "mbappe"   -> ["mbappe"]
+    """
+    variants: set[str] = {token}
+
+    if "'" in token:
+        # Collapsed form: n'koudou -> nkoudou
+        variants.add(token.replace("'", ""))
+        # Individual parts: n'koudou -> koudou  (single chars filtered below)
+        variants.update(part for part in token.split("'") if len(part) > 1)
+
+    return sorted(variants)
 
 
 # ---------------------------------------------------------------------------
@@ -142,24 +146,26 @@ def _stem(tokens: list[str]) -> list[str]:
 
 if __name__ == "__main__":
     samples = [
-        ("Basic match info", "team: Argentina France. round: Final. score: 3-3"),
-        ("Accented name", "goal: Ángel Di María 36' Assist: Alexis Mac Allister"),
-        ("Accented name", "goal: Kylian Mbappé penalty 80"),
-        ("Accented name", "yellow card: Enzo Fernández"),
-        ("Apostrophe in name", "substitution: Georges-Kévin N'Koudou for Bryan Mbeumo"),
-        ("Apostrophe in name", "substitution: David O'Leary for Steve Staunton"),
-        ("Stopwords", "notes: Argentina won on penalty kicks following extra time"),
-        ("Simple", "referee: Szymon Marciniak"),
+        ("Basic match info",   "team: Argentina France. round: Final. score: 3-3"),
+        ("Accented name",      "goal: Angel Di Maria 36' Assist: Alexis Mac Allister"),
+        ("Accented name",      "goal: Kylian Mbappe penalty 80"),
+        ("Apostrophe name",    "substitution: Georges-Kevin N'Koudou for Bryan Mbeumo"),
+        ("Curly apostrophe",   "substitution: David O\u2019Leary for Steve Staunton"),
+        ("Stopwords",          "notes: Argentina won on penalty kicks following extra time"),
     ]
 
-    print(f"{'Case':<22} {'Input':<50}  Tokens")
+    print(f"{'Case':<22} {'Input':<55} Tokens")
     print("-" * 110)
     for label, s in samples:
         tokens = preprocess(s)
-        print(f"{label:<22} {s:<50}  {tokens}")
+        print(f"{label:<22} {s:<55} {tokens}")
 
-    # Verify query-side consistency
-    print("\n--- Query expansion check ---")
-    for query in ["n'koudou", "nkoudou", "koudou", "n koudou", "o'leary", "oleary", "leary"]:
+    print("\n--- generate_variants() check ---")
+    for token in ["n'koudou", "o'leary", "mbappe", "semifinal"]:
+        print(f"  {token!r:15} -> {generate_variants(token)}")
+
+    print("\n--- Query consistency check ---")
+    for query in ["n'koudou", "nkoudou", "koudou", "n koudou"]:
         tokens = preprocess_query(query)
-        print(f"  Query {query!r:15} → {tokens}")
+        variants = [generate_variants(t) for t in tokens]
+        print(f"  {query!r:15} -> tokens={tokens}  variants={variants}")
