@@ -17,6 +17,7 @@ import pandas as pd
 from .cleaners import _safe_str, _safe_int, _safe_float
 from .parsers import (
     _parse_event_list,
+    _parse_own_goal_field,
     _parse_penalty_goal_field,
     _parse_officials,
     _parse_player_list,
@@ -89,8 +90,8 @@ def load_matches(csv_path: str) -> list[Match]:
             # Events
             home_goals=_parse_event_list(row.get("home_goal_long"), f"{ctx} home_goal_long"),
             away_goals=_parse_event_list(row.get("away_goal_long"), f"{ctx} away_goal_long"),
-            home_own_goals=_parse_event_list(row.get("home_own_goal"), f"{ctx} home_own_goal"),
-            away_own_goals=_parse_event_list(row.get("away_own_goal"), f"{ctx} away_own_goal"),
+            home_own_goals=_parse_own_goal_field(row.get("home_own_goal"), f"{ctx} home_own_goal"),
+            away_own_goals=_parse_own_goal_field(row.get("away_own_goal"), f"{ctx} away_own_goal"),
             home_penalty_goals=_parse_penalty_goal_field(row.get("home_penalty_goal"), f"{ctx} home_penalty_goal"),
             away_penalty_goals=_parse_penalty_goal_field(row.get("away_penalty_goal"), f"{ctx} away_penalty_goal"),
             home_penalty_misses=_parse_event_list(row.get("home_penalty_miss_long"), f"{ctx} home_penalty_miss_long"),

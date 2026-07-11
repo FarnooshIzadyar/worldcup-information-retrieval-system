@@ -69,6 +69,36 @@ def _parse_event_list(raw, context: str = "") -> list[Event]:
 
 
 # ---------------------------------------------------------------------------
+# Own-goal columns  (home_own_goal, away_own_goal)
+# ---------------------------------------------------------------------------
+# Format: "Player (OG) · minute|Player (OG) · minute"
+# Same '·'-delimited structure as penalty goals but with (OG) marker.
+
+_OWN_GOAL_PATTERN = re.compile(r"^(.+?)\s*\(OG\)\s*·\s*(\S+)")
+
+
+def _parse_own_goal_field(raw, context: str = "") -> list[Event]:
+    """Parse the own-goal columns which use a '·'-delimited format."""
+    if pd.isna(raw):
+        return []
+
+    events = []
+    for entry in _clean_text(str(raw)).split("|"):
+        entry = entry.strip()
+        if not entry:
+            continue
+
+        m = _OWN_GOAL_PATTERN.match(entry)
+        if m:
+            events.append(Event(player=m.group(1).strip(), minute=m.group(2).strip(), extra="(OG)"))
+        else:
+            logger.warning("Could not parse own goal entry in %s: %r", context, entry)
+            events.append(Event(player=entry, minute="", extra="(OG)"))
+
+    return events
+
+
+# ---------------------------------------------------------------------------
 # Penalty-goal columns  (home_penalty_goal, away_penalty_goal)
 # ---------------------------------------------------------------------------
 # Different format from the _long columns:

@@ -1,1 +1,1 @@
-# from .evaluator import evaluate, print_report, EvaluationReport
+from .evaluator import evaluate, print_report, EvaluationReport
