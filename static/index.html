@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Cup Search</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Design tokens ──────────────────────────────────────────────
+       Palette grounded in the pitch: deep turf greens, worn-gold
+       trophy metal, and off-white stadium floodlight cream.
+       Typography: Playfair Display (display/headers) + Inter (body)
+       + JetBrains Mono (queries/data). Signature element: the
+       gradient relevance bar that reads like a goal-line indicator.
+    ─────────────────────────────────────────────────────────────── */
+    :root {
+      --green-dark:   #072b15;
+      --green-mid:    #0f4a26;
+      --green-field:  #1a6b38;
+      --green-light:  #e8f5ee;
+      --gold:         #b8922a;
+      --gold-bright:  #e8b84b;
+      --gold-pale:    #fdf3d8;
+      --cream:        #f5f1e8;
+      --white:        #ffffff;
+      --ink:          #111827;
+      --ink-mid:      #374151;
+      --ink-muted:    #6b7280;
+      --ink-faint:    #9ca3af;
+      --border:       #d9d3c3;
+      --border-light: #ede8dc;
+      --chip-bg:      #1a4a2a;
+      --chip-text:    #f0e6b0;
+      --chip-border:  #2d6b3f;
+      --chip-hover-bg:#22603a;
+      --radius-sm:    4px;
+      --radius:       8px;
+      --radius-lg:    12px;
+      --shadow-sm:    0 1px 4px rgba(0,0,0,0.06);
+      --shadow:       0 2px 14px rgba(0,0,0,0.08);
+      --shadow-hover: 0 6px 24px rgba(0,0,0,0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-weight: 400;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(160deg, var(--green-dark) 0%, var(--green-mid) 60%, #164530 100%);
+      padding: 2.8rem 2rem 2rem;
+      text-align: center;
+      border-bottom: 3px solid var(--gold);
+    }
+    .trophy { font-size: 2.8rem; display: block; margin-bottom: 0.5rem; }
+    header h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 2.1rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.01em;
+      margin-bottom: 0.2rem;
+    }
+    header p {
+      color: rgba(255,255,255,0.55);
+      font-size: 0.78rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+    }
+    #statsBar {
+      margin-top: 0.55rem;
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.38);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── Search area ─────────────────────────────────────────────── */
+    .search-wrap {
+      max-width: 760px;
+      margin: 2rem auto 0;
+      padding: 0 1.5rem;
+    }
+    .search-row { display: flex; gap: 0.6rem; }
+    #queryInput {
+      flex: 1;
+      padding: 0.85rem 1.2rem;
+      font-size: 0.95rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 400;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    #queryInput:focus {
+      border-color: var(--green-field);
+      box-shadow: 0 0 0 3px rgba(26,107,56,0.12);
+    }
+    #queryInput::placeholder { color: var(--ink-faint); }
+    #searchBtn {
+      padding: 0.85rem 1.7rem;
+      background: var(--green-field);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    #searchBtn:hover  { background: var(--green-mid); }
+    #searchBtn:active { transform: scale(0.97); }
+
+    /* ── Chips ───────────────────────────────────────────────────── */
+    .chip-section { margin-top: 1rem; }
+    .chip-label {
+      font-size: 0.67rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip {
+      padding: 0.32rem 0.82rem;
+      background: var(--chip-bg);
+      color: var(--chip-text);
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--chip-border);
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      user-select: none;
+    }
+    .chip:hover {
+      background: var(--chip-hover-bg);
+      border-color: var(--gold-bright);
+      color: #fff;
+    }
+
+    /* ── Main content ────────────────────────────────────────────── */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1.8rem 1.5rem 5rem;
+    }
+
+    /* ── Meta bar ────────────────────────────────────────────────── */
+    #meta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--ink-muted);
+      margin-bottom: 1rem;
+      min-height: 1.5em;
+    }
+    .badge {
+      padding: 0.18rem 0.6rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.67rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .badge-keyword { background: #d1fae5; color: #065f46; }
+    .badge-boolean { background: #dbeafe; color: #1e3a8a; }
+    .badge-field   { background: #fef3c7; color: #92400e; }
+
+    /* ── Warnings ────────────────────────────────────────────────── */
+    .warning {
+      background: var(--gold-pale);
+      border-left: 3px solid var(--gold);
+      padding: 0.6rem 1rem;
+      font-size: 0.79rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: #78350f;
+      margin-bottom: 0.75rem;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    /* ── Result cards ────────────────────────────────────────────── */
+    .result-card {
+      background: var(--white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.4rem 1rem;
+      margin-bottom: 0.75rem;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: 2.4rem 1fr;
+      gap: 0 0.85rem;
+      transition: box-shadow 0.15s, transform 0.15s;
+    }
+    .result-card:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+    .rank-badge {
+      font-size: 0.7rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      color: var(--ink-faint);
+      padding-top: 0.22rem;
+      text-align: right;
+    }
+    .card-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--green-dark);
+      margin-bottom: 0.45rem;
+      line-height: 1.35;
+    }
+    .card-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.72rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+    }
+    .pill-score { background: var(--green-dark); color: var(--gold-bright); font-family: 'JetBrains Mono', monospace; font-weight: 500; letter-spacing: 0.04em; }
+    .pill-stage { background: var(--green-light); color: #0f4a26; border: 1px solid #b6dfc6; }
+    .pill-venue { background: #f0eef8; color: #3730a3; border: 1px solid #c7d2fe; }
+    .pill-ref   { background: var(--gold-pale); color: #78350f; border: 1px solid #fde68a; }
+
+    .card-scorers {
+      font-size: 0.79rem;
+      font-family: 'Inter', sans-serif;
+      color: var(--ink-mid);
+      margin-top: 0.3rem;
+      line-height: 1.5;
+    }
+    .card-notes {
+      font-size: 0.76rem;
+      font-family: 'Inter', sans-serif;
+      font-style: italic;
+      color: var(--ink-muted);
+      margin-top: 0.25rem;
+    }
+
+    /* Score label + bar share a row via flex */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.8rem;
+    }
+    .score-label {
+      font-size: 0.67rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--ink-faint);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .relevance-bar {
+      flex: 1;
+      height: 3px;
+      background: var(--border-light);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .relevance-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green-field), var(--gold-bright));
+      border-radius: 2px;
+      transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ── Empty / loading states ──────────────────────────────────── */
+    .state-msg {
+      text-align: center;
+      padding: 3rem 0 1.5rem;
+      color: var(--ink-muted);
+    }
+    .state-msg .icon { font-size: 2.8rem; display: block; margin-bottom: 0.8rem; }
+    .state-msg p { font-size: 0.92rem; font-family: 'Inter', sans-serif; }
+    .state-msg .hint {
+      margin-top: 0.45rem;
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--ink-faint);
+    }
+
+    /* ── Syntax help ─────────────────────────────────────────────── */
+    .syntax-help {
+      margin-top: 1.5rem;
+      padding: 1.1rem 1.3rem;
+      background: var(--white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+    .syntax-help h3 {
+      font-size: 0.67rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      color: var(--ink-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.8rem;
+    }
+    .syntax-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem 2rem;
+    }
+    .syntax-row {
+      display: flex;
+      gap: 0.6rem;
+      align-items: baseline;
+      font-size: 0.77rem;
+    }
+    .syntax-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      color: var(--green-field);
+      white-space: nowrap;
+    }
+    .syntax-desc {
+      color: var(--ink-muted);
+      font-family: 'Inter', sans-serif;
+    }
+
+    @media (max-width: 540px) {
+      .syntax-grid { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.6rem; }
+      .search-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="trophy">🏆</span>
+  <h1>World Cup Search</h1>
+  <p>Information Retrieval System · University of Isfahan</p>
+  <div id="statsBar">connecting…</div>
+</header>
+
+<div class="search-wrap">
+  <div class="search-row">
+    <input id="queryInput" type="text"
+      placeholder="messi final  ·  mbappe AND goal  ·  referee:marciniak"
+      autocomplete="off" spellcheck="false" />
+    <button id="searchBtn">Search</button>
+  </div>
+  <div class="chip-section">
+    <div class="chip-label">Try these</div>
+    <div class="chips">
+      <span class="chip" onclick="runQuery('messi final')">messi final</span>
+      <span class="chip" onclick="runQuery('mbappe AND goal')">mbappe AND goal</span>
+      <span class="chip" onclick="runQuery('referee:marciniak')">referee:marciniak</span>
+      <span class="chip" onclick="runQuery('team:argentina round:final')">team:argentina round:final</span>
+      <span class="chip" onclick="runQuery('penalty shootout AND team:argentina')">penalty shootout AND team:argentina</span>
+      <span class="chip" onclick="runQuery('score:0-0')">score:0-0</span>
+      <span class="chip" onclick="runQuery('result:draw AND team:england')">result:draw AND team:england</span>
+      <span class="chip" onclick="runQuery('captain:messi AND round:final')">captain:messi AND round:final</span>
+      <span class="chip" onclick="runQuery('venue:lusail AND NOT team:argentina')">venue:lusail NOT team:argentina</span>
+      <span class="chip" onclick="runQuery('red card AND round:final')">red card AND round:final</span>
+      <span class="chip" onclick="runQuery('player:mbappe AND round:final')">player:mbappe AND round:final</span>
+      <span class="chip" onclick="runQuery('own goal AND team:germany')">own goal AND team:germany</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div id="meta"></div>
+  <div id="warnings"></div>
+  <div id="results">
+    <div class="state-msg">
+      <span class="icon">⚽</span>
+      <p>Search across 964 World Cup matches.</p>
+      <p class="hint">keyword · boolean AND/OR/NOT · field:value</p>
+    </div>
+    <div class="syntax-help">
+      <h3>Query syntax</h3>
+      <div class="syntax-grid">
+        <div class="syntax-row"><span class="syntax-code">messi final</span><span class="syntax-desc">implicit AND</span></div>
+        <div class="syntax-row"><span class="syntax-code">team:argentina</span><span class="syntax-desc">field search</span></div>
+        <div class="syntax-row"><span class="syntax-code">mbappe AND goal</span><span class="syntax-desc">boolean AND</span></div>
+        <div class="syntax-row"><span class="syntax-code">referee:marciniak</span><span class="syntax-desc">by referee</span></div>
+        <div class="syntax-row"><span class="syntax-code">penalty OR shootout</span><span class="syntax-desc">boolean OR</span></div>
+        <div class="syntax-row"><span class="syntax-code">round:final</span><span class="syntax-desc">by stage</span></div>
+        <div class="syntax-row"><span class="syntax-code">argentina NOT france</span><span class="syntax-desc">boolean NOT</span></div>
+        <div class="syntax-row"><span class="syntax-code">score:2-0</span><span class="syntax-desc">by score</span></div>
+        <div class="syntax-row"><span class="syntax-code">player:ronaldo</span><span class="syntax-desc">any player role</span></div>
+        <div class="syntax-row"><span class="syntax-code">result:draw</span><span class="syntax-desc">drawn matches</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  fetch('/api/stats')
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('statsBar').textContent =
+        `${d.doc_count} matches · ${d.term_count.toLocaleString()} index terms · 1930–2022`;
+    })
+    .catch(() => { document.getElementById('statsBar').textContent = ''; });
+
+  function runQuery(q) {
+    document.getElementById('queryInput').value = q;
+    doSearch();
+  }
+
+  async function doSearch() {
+    const q = document.getElementById('queryInput').value.trim();
+    if (!q) return;
+
+    const metaEl     = document.getElementById('meta');
+    const warningsEl = document.getElementById('warnings');
+    const resultsEl  = document.getElementById('results');
+
+    metaEl.innerHTML     = '<span style="color:var(--ink-faint)">Searching…</span>';
+    warningsEl.innerHTML = '';
+    resultsEl.innerHTML  = '';
+
+    try {
+      const res  = await fetch(`/api/search?q=${encodeURIComponent(q)}&top=10`);
+      const data = await res.json();
+
+      if (data.error) {
+        metaEl.innerHTML = `<span style="color:#b91c1c">${esc(data.error)}</span>`;
+        return;
+      }
+
+      const badgeClass = { keyword: 'badge-keyword', boolean: 'badge-boolean', field: 'badge-field' };
+      metaEl.innerHTML =
+        `<span class="badge ${badgeClass[data.query_type] || ''}">${data.query_type}</span>` +
+        `${data.total_hits.toLocaleString()} candidate${data.total_hits !== 1 ? 's' : ''} &middot; ` +
+        `${data.results.length} shown &middot; ${data.elapsed_ms}ms`;
+
+      if (data.warnings?.length) {
+        warningsEl.innerHTML = data.warnings
+          .map(w => `<div class="warning">⚠ ${esc(w)}</div>`).join('');
+      }
+
+      if (!data.results.length) {
+        resultsEl.innerHTML = `<div class="state-msg">
+          <span class="icon">🔍</span>
+          <p>No results for <em>${esc(q)}</em>.</p>
+          <p class="hint">Try a field-scoped query or broaden with OR.</p>
+        </div>`;
+        return;
+      }
+
+      const maxScore = data.results[0]?.score || 1;
+
+      resultsEl.innerHTML = data.results.map((r, i) => {
+        const m        = r.metadata;
+        const scorers  = [...(m.home_scorers || []), ...(m.away_scorers || [])]
+                           .filter(Boolean).join(', ');
+        const barPct   = maxScore > 0 ? Math.round((r.score / maxScore) * 100) : 0;
+        const scoreStr = r.score > 0 ? r.score.toFixed(4) : 'unranked';
+        const venue    = (m.venue || '').split(',')[0].trim();
+
+        return `
+        <div class="result-card">
+          <div class="rank-badge">#${i + 1}</div>
+          <div>
+            <div class="card-title">${esc(r.title)}</div>
+            <div class="card-pills">
+              ${m.score  ? `<span class="pill pill-score">${esc(m.score)}</span>` : ''}
+              ${m.stage  ? `<span class="pill pill-stage">⚑ ${esc(m.stage)}</span>` : ''}
+              ${venue    ? `<span class="pill pill-venue">📍 ${esc(venue)}</span>` : ''}
+              ${m.referee ? `<span class="pill pill-ref">🟨 ${esc(m.referee)}</span>` : ''}
+            </div>
+            ${scorers  ? `<div class="card-scorers">⚽ ${esc(scorers)}</div>` : ''}
+            ${m.notes  ? `<div class="card-notes">${esc(m.notes)}</div>` : ''}
+            <div class="card-footer">
+              <span class="score-label">${scoreStr}</span>
+              <div class="relevance-bar">
+                <div class="relevance-fill" style="width:${barPct}%"></div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+    } catch (err) {
+      metaEl.innerHTML = `<span style="color:#b91c1c">Request failed: ${esc(err.message)}</span>`;
+    }
+  }
+
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  document.getElementById('queryInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+  document.getElementById('searchBtn').addEventListener('click', doSearch);
+</script>
+</body>
+</html>
