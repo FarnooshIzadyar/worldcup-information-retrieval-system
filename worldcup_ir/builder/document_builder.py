@@ -20,26 +20,47 @@ def build_document(match: Match) -> Document:
     The text is label-prefixed so the query processor can later support
     field-scoped queries such as `referee:marciniak` or `team:argentina`.
     """
-    # --- Core match info ------------------------------------------------
-    parts: list[str] = [f"team: {match.home_team} {match.away_team}", f"round: {match.stage}", f"venue: {match.venue}",
-                        f"date: {match.date}", f"score: {match.score_display}", f"host: {match.host}"]
+
+    parts: list[str] = [
+        f"team: {match.home_team} {match.away_team}",
+        f"round: {match.stage}",
+        f"venue: {match.venue}",
+        f"date: {match.date}",
+        f"score: {match.score_display}",
+        f"host: {match.host}",
+    ]
+
+    def add_field(field: str, value: str) -> None:
+        """Append a labelled field if it has a non-empty value."""
+        if value:
+            parts.append(f"{field}: {value}")
+
+    # --- Match-level information ---------------------------------------------------
+    if match.home_score == match.away_score:
+        add_field("result", "draw")
 
     if match.notes:
-        parts.append(f"notes: {match.notes}")
+        add_field("notes", match.notes)
 
-    # --- People ---------------------------------------------------------
+    # --- People ---------------------------------------------------
     if match.referee:
-        parts.append(f"referee: {match.referee}")
-    if match.home_manager:
-        parts.append(f"manager: {match.home_manager}")
-    if match.away_manager:
-        parts.append(f"manager: {match.away_manager}")
-    if match.home_captain:
-        parts.append(f"captain: {match.home_captain}")
-    if match.away_captain:
-        parts.append(f"captain: {match.away_captain}")
+        add_field("referee", match.referee)
 
-    # --- Goals ----------------------------------------------------------
+    if match.home_manager:
+        add_field("manager", match.home_manager)
+
+    if match.away_manager:
+        add_field("manager", match.away_manager)
+
+    if match.home_captain:
+        add_field("captain", match.home_captain)
+        add_field("player", match.home_captain)
+
+    if match.away_captain:
+        add_field("captain", match.away_captain)
+        add_field("player", match.away_captain)
+
+    # --- Goals ---------------------------------------------------
     for event in match.home_goals + match.away_goals:
         text = f"goal: {event.player}"
         if event.minute:
@@ -47,42 +68,53 @@ def build_document(match: Match) -> Document:
         if event.extra:
             text += f" {event.extra}"
         parts.append(text)
+        add_field("player", event.player)
 
     # In-match penalty goals
     for event in match.home_penalty_goals + match.away_penalty_goals:
         parts.append(f"goal: {event.player} penalty {event.minute}")
+        add_field("player", event.player)
 
     # Own goals
     for event in match.home_own_goals + match.away_own_goals:
         if event.player:
             parts.append(f"own goal: {event.player} {event.minute}")
+            add_field("player", event.player)
 
-    # --- Penalty shootout -----------------------------------------------
+    # --- Penalty shootout ---------------------------------------------------
     if match.home_shootout_goals or match.away_shootout_goals:
         parts.append("penalty shootout")
-        for event in match.home_shootout_goals + match.away_shootout_goals:
-            parts.append(f"shootout goal: {event.player}")
-        for event in match.home_shootout_misses + match.away_shootout_misses:
-            parts.append(f"shootout miss: {event.player}")
 
-    # --- Penalty misses (in-match) --------------------------------------
+        for event in match.home_shootout_goals + match.away_shootout_goals:
+            add_field("shootout goal", event.player)
+            add_field("player", event.player)
+
+        for event in match.home_shootout_misses + match.away_shootout_misses:
+            add_field("shootout miss", event.player)
+            add_field("player", event.player)
+
+    # --- Penalty misses ---------------------------------------------------
     for event in match.home_penalty_misses + match.away_penalty_misses:
         if event.player:
-            parts.append(f"penalty miss: {event.player}")
+            add_field("penalty miss", event.player)
+            add_field("player", event.player)
 
-    # --- Disciplinary ---------------------------------------------------
+    # --- Cards ---------------------------------------------------
     for event in match.home_yellow_cards + match.away_yellow_cards:
         if event.player:
-            parts.append(f"yellow card: {event.player}")
+            add_field("yellow card", event.player)
+            add_field("player", event.player)
 
     for name in match.home_red_cards + match.away_red_cards:
         if name:
-            parts.append(f"red card: {name}")
+            add_field("red card", name)
+            add_field("player", name)
 
-    # --- Substitutions --------------------------------------------------
+    # --- Substitutions ---------------------------------------------------
     for event in match.home_substitutions + match.away_substitutions:
         if event.player:
             parts.append(f"substitution: {event.player} {event.extra}")
+            add_field("player", event.player)
 
     text = ". ".join(parts)
 
@@ -106,7 +138,7 @@ def build_document(match: Match) -> Document:
         "away_scorers": [e.player for e in match.away_goals + match.away_penalty_goals],
     }
 
-    return Document(doc_id=match.doc_id, title=title, text=text, metadata=metadata)
+    return Document(doc_id=match.doc_id, title=title, text=text, metadata=metadata,)
 
 
 def build_documents(matches: list[Match]) -> list[Document]:

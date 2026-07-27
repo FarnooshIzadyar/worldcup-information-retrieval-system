@@ -33,10 +33,10 @@ logger = logging.getLogger(__name__)
 # Supported field prefixes — must match labels used in document_builder.py
 # ---------------------------------------------------------------------------
 _VALID_FIELDS: frozenset[str] = frozenset({
-    "team", "round", "venue", "date", "score", "host",
-    "referee", "manager", "captain", "goal", "notes",
-    "yellowcard", "redcard", "substitution", "penalty",
-    "owngoal", "shootoutgoal", "shootoutmiss", "penaltymiss",
+    "team", "round", "venue", "date", "score", "host", "result",
+    "player", "referee", "manager", "captain", "goal", "notes",
+    "yellow card", "red card", "substitution", "penalty",
+    "own goal", "shootout goal", "shootout miss", "penalty miss",
 })
 
 _BOOLEAN_OPERATORS: frozenset[str] = frozenset({"AND", "OR", "NOT"})

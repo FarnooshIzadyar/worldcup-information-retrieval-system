@@ -42,7 +42,7 @@ _STOPWORDS: frozenset[str] = frozenset({
 # ---------------------------------------------------------------------------
 # Preserves intra-word apostrophes so N'Koudou is captured as one
 # canonical unit before generate_variants() splits it into variants.
-_TOKEN_RE = re.compile(r"[a-z0-9]+(?:'[a-z]+)*")
+_TOKEN_RE = re.compile(r"\d+-\d+|[a-z0-9]+(?:'[a-z0-9]+)*")
 
 # ---------------------------------------------------------------------------
 # Apostrophe normalisation
