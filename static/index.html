@@ -8,13 +8,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
-    /* ── Design tokens ──────────────────────────────────────────────
-       Palette grounded in the pitch: deep turf greens, worn-gold
-       trophy metal, and off-white stadium floodlight cream.
-       Typography: Playfair Display (display/headers) + Inter (body)
-       + JetBrains Mono (queries/data). Signature element: the
-       gradient relevance bar that reads like a goal-line indicator.
-    ─────────────────────────────────────────────────────────────── */
     :root {
       --green-dark:   #072b15;
       --green-mid:    #0f4a26;
@@ -74,7 +67,6 @@
       color: rgba(255,255,255,0.55);
       font-size: 0.78rem;
       font-family: 'JetBrains Mono', monospace;
-      font-weight: 400;
       letter-spacing: 0.03em;
     }
     #statsBar {
@@ -91,12 +83,12 @@
       padding: 0 1.5rem;
     }
     .search-row { display: flex; gap: 0.6rem; }
+
     #queryInput {
       flex: 1;
       padding: 0.85rem 1.2rem;
       font-size: 0.95rem;
       font-family: 'JetBrains Mono', monospace;
-      font-weight: 400;
       border: 2px solid var(--border);
       border-radius: var(--radius);
       background: var(--white);
@@ -109,6 +101,7 @@
       box-shadow: 0 0 0 3px rgba(26,107,56,0.12);
     }
     #queryInput::placeholder { color: var(--ink-faint); }
+
     #searchBtn {
       padding: 0.85rem 1.7rem;
       background: var(--green-field);
@@ -125,6 +118,24 @@
     }
     #searchBtn:hover  { background: var(--green-mid); }
     #searchBtn:active { transform: scale(0.97); }
+    #searchBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    #evalBtn {
+      padding: 0.85rem 1.2rem;
+      background: transparent;
+      color: var(--gold-bright);
+      border: 2px solid var(--gold);
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+    }
+    #evalBtn:hover  { background: var(--gold); color: var(--green-dark); }
+    #evalBtn:active { transform: scale(0.97); }
+    #evalBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* ── Chips ───────────────────────────────────────────────────── */
     .chip-section { margin-top: 1rem; }
@@ -151,13 +162,9 @@
       transition: background 0.15s, border-color 0.15s, color 0.15s;
       user-select: none;
     }
-    .chip:hover {
-      background: var(--chip-hover-bg);
-      border-color: var(--gold-bright);
-      color: #fff;
-    }
+    .chip:hover { background: var(--chip-hover-bg); border-color: var(--gold-bright); color: #fff; }
 
-    /* ── Main content ────────────────────────────────────────────── */
+    /* ── Main ────────────────────────────────────────────────────── */
     main {
       max-width: 760px;
       margin: 0 auto;
@@ -184,9 +191,10 @@
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }
-    .badge-keyword { background: #d1fae5; color: #065f46; }
-    .badge-boolean { background: #dbeafe; color: #1e3a8a; }
-    .badge-field   { background: #fef3c7; color: #92400e; }
+    .badge-keyword    { background: #d1fae5; color: #065f46; }
+    .badge-boolean    { background: #dbeafe; color: #1e3a8a; }
+    .badge-field      { background: #fef3c7; color: #92400e; }
+    .badge-evaluation { background: var(--green-dark); color: var(--gold-bright); }
 
     /* ── Warnings ────────────────────────────────────────────────── */
     .warning {
@@ -213,10 +221,7 @@
       gap: 0 0.85rem;
       transition: box-shadow 0.15s, transform 0.15s;
     }
-    .result-card:hover {
-      box-shadow: var(--shadow-hover);
-      transform: translateY(-2px);
-    }
+    .result-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
     .rank-badge {
       font-size: 0.7rem;
       font-family: 'JetBrains Mono', monospace;
@@ -233,13 +238,7 @@
       margin-bottom: 0.45rem;
       line-height: 1.35;
     }
-    .card-pills {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.35rem;
-      margin-bottom: 0.5rem;
-    }
+    .card-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem; }
     .pill {
       display: inline-flex;
       align-items: center;
@@ -250,68 +249,103 @@
       font-family: 'Inter', sans-serif;
       font-weight: 500;
     }
-    .pill-score { background: var(--green-dark); color: var(--gold-bright); font-family: 'JetBrains Mono', monospace; font-weight: 500; letter-spacing: 0.04em; }
+    .pill-score { background: var(--green-dark); color: var(--gold-bright); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; }
     .pill-stage { background: var(--green-light); color: #0f4a26; border: 1px solid #b6dfc6; }
     .pill-venue { background: #f0eef8; color: #3730a3; border: 1px solid #c7d2fe; }
     .pill-ref   { background: var(--gold-pale); color: #78350f; border: 1px solid #fde68a; }
 
-    .card-scorers {
-      font-size: 0.79rem;
-      font-family: 'Inter', sans-serif;
-      color: var(--ink-mid);
-      margin-top: 0.3rem;
-      line-height: 1.5;
-    }
-    .card-notes {
-      font-size: 0.76rem;
-      font-family: 'Inter', sans-serif;
-      font-style: italic;
-      color: var(--ink-muted);
-      margin-top: 0.25rem;
-    }
+    .card-scorers { font-size: 0.79rem; color: var(--ink-mid); margin-top: 0.3rem; line-height: 1.5; }
+    .card-notes   { font-size: 0.76rem; font-style: italic; color: var(--ink-muted); margin-top: 0.25rem; }
 
-    /* Score label + bar share a row via flex */
-    .card-footer {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-top: 0.8rem;
-    }
-    .score-label {
-      font-size: 0.67rem;
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--ink-faint);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .relevance-bar {
-      flex: 1;
-      height: 3px;
-      background: var(--border-light);
-      border-radius: 2px;
+    .card-footer { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.8rem; }
+    .score-label { font-size: 0.67rem; font-family: 'JetBrains Mono', monospace; color: var(--ink-faint); white-space: nowrap; flex-shrink: 0; }
+    .relevance-bar { flex: 1; height: 3px; background: var(--border-light); border-radius: 2px; overflow: hidden; }
+    .relevance-fill { height: 100%; background: linear-gradient(90deg, var(--green-field), var(--gold-bright)); border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+
+    /* ── Evaluation table ────────────────────────────────────────── */
+    .eval-wrap {
+      background: var(--white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
       overflow: hidden;
     }
-    .relevance-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--green-field), var(--gold-bright));
-      border-radius: 2px;
-      transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    .eval-header {
+      background: var(--green-dark);
+      padding: 0.9rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-
-    /* ── Empty / loading states ──────────────────────────────────── */
-    .state-msg {
-      text-align: center;
-      padding: 3rem 0 1.5rem;
-      color: var(--ink-muted);
+    .eval-header h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--gold-bright);
     }
-    .state-msg .icon { font-size: 2.8rem; display: block; margin-bottom: 0.8rem; }
-    .state-msg p { font-size: 0.92rem; font-family: 'Inter', sans-serif; }
-    .state-msg .hint {
-      margin-top: 0.45rem;
-      font-size: 0.75rem;
+    .map-score {
       font-family: 'JetBrains Mono', monospace;
-      color: var(--ink-faint);
+      font-size: 0.85rem;
+      color: var(--gold-bright);
+      background: rgba(255,255,255,0.1);
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(232,184,75,0.3);
     }
+    .eval-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .eval-table thead tr {
+      background: #f0ece2;
+      border-bottom: 2px solid var(--border);
+    }
+    .eval-table th {
+      padding: 0.55rem 0.8rem;
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-mid);
+    }
+    .eval-table th:first-child { text-align: left; }
+    .eval-table td {
+      padding: 0.5rem 0.8rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border-light);
+      color: var(--ink-mid);
+    }
+    .eval-table td:first-child {
+      text-align: left;
+      color: var(--green-field);
+      font-weight: 500;
+    }
+    .eval-table tbody tr:nth-child(even) { background: #faf8f4; }
+    .eval-table tbody tr:hover { background: var(--green-light); }
+    .eval-table tfoot tr {
+      background: var(--green-dark);
+    }
+    .eval-table tfoot td {
+      padding: 0.6rem 0.8rem;
+      color: var(--gold-bright);
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      border-bottom: none;
+    }
+    .ap-perfect { color: #065f46; font-weight: 600; }
+    .ap-good    { color: #1a6b38; }
+    .ap-low     { color: #b45309; }
+
+    /* ── Empty / loading ─────────────────────────────────────────── */
+    .state-msg { text-align: center; padding: 3rem 0 1.5rem; color: var(--ink-muted); }
+    .state-msg .icon { font-size: 2.8rem; display: block; margin-bottom: 0.8rem; }
+    .state-msg p { font-size: 0.92rem; }
+    .state-msg .hint { margin-top: 0.45rem; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; color: var(--ink-faint); }
 
     /* ── Syntax help ─────────────────────────────────────────────── */
     .syntax-help {
@@ -331,32 +365,16 @@
       letter-spacing: 0.1em;
       margin-bottom: 0.8rem;
     }
-    .syntax-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.4rem 2rem;
-    }
-    .syntax-row {
-      display: flex;
-      gap: 0.6rem;
-      align-items: baseline;
-      font-size: 0.77rem;
-    }
-    .syntax-code {
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 500;
-      color: var(--green-field);
-      white-space: nowrap;
-    }
-    .syntax-desc {
-      color: var(--ink-muted);
-      font-family: 'Inter', sans-serif;
-    }
+    .syntax-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 2rem; }
+    .syntax-row { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.77rem; }
+    .syntax-code { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--green-field); white-space: nowrap; }
+    .syntax-desc { color: var(--ink-muted); font-family: 'Inter', sans-serif; }
 
     @media (max-width: 540px) {
       .syntax-grid { grid-template-columns: 1fr; }
       header h1 { font-size: 1.6rem; }
-      .search-row { flex-direction: column; }
+      .search-row { flex-wrap: wrap; }
+      #evalBtn { flex: 1; }
     }
   </style>
 </head>
@@ -375,6 +393,7 @@
       placeholder="messi final  ·  mbappe AND goal  ·  referee:marciniak"
       autocomplete="off" spellcheck="false" />
     <button id="searchBtn">Search</button>
+    <button id="evalBtn">Evaluate</button>
   </div>
   <div class="chip-section">
     <div class="chip-label">Try these</div>
@@ -423,6 +442,7 @@
 </main>
 
 <script>
+  // ── Stats ──────────────────────────────────────────────────────────
   fetch('/api/stats')
     .then(r => r.json())
     .then(d => {
@@ -431,6 +451,7 @@
     })
     .catch(() => { document.getElementById('statsBar').textContent = ''; });
 
+  // ── Search ─────────────────────────────────────────────────────────
   function runQuery(q) {
     document.getElementById('queryInput').value = q;
     doSearch();
@@ -493,9 +514,9 @@
           <div>
             <div class="card-title">${esc(r.title)}</div>
             <div class="card-pills">
-              ${m.score  ? `<span class="pill pill-score">${esc(m.score)}</span>` : ''}
-              ${m.stage  ? `<span class="pill pill-stage">⚑ ${esc(m.stage)}</span>` : ''}
-              ${venue    ? `<span class="pill pill-venue">📍 ${esc(venue)}</span>` : ''}
+              ${m.score   ? `<span class="pill pill-score">${esc(m.score)}</span>` : ''}
+              ${m.stage   ? `<span class="pill pill-stage">⚑ ${esc(m.stage)}</span>` : ''}
+              ${venue     ? `<span class="pill pill-venue">📍 ${esc(venue)}</span>` : ''}
               ${m.referee ? `<span class="pill pill-ref">🟨 ${esc(m.referee)}</span>` : ''}
             </div>
             ${scorers  ? `<div class="card-scorers">⚽ ${esc(scorers)}</div>` : ''}
@@ -515,6 +536,81 @@
     }
   }
 
+  // ── Evaluation ─────────────────────────────────────────────────────
+  async function doEvaluate() {
+    const metaEl     = document.getElementById('meta');
+    const warningsEl = document.getElementById('warnings');
+    const resultsEl  = document.getElementById('results');
+    const evalBtn    = document.getElementById('evalBtn');
+
+    evalBtn.disabled    = true;
+    evalBtn.textContent = 'Running…';
+    metaEl.innerHTML     = '<span style="color:var(--ink-faint)">Running evaluation suite…</span>';
+    warningsEl.innerHTML = '';
+    resultsEl.innerHTML  = '';
+
+    try {
+      const data = await fetch('/api/evaluate').then(r => r.json());
+
+      metaEl.innerHTML =
+        `<span class="badge badge-evaluation">Evaluation</span>` +
+        `${data.queries.length} queries &middot; MAP: ${data.map}`;
+
+      const apClass = ap =>
+        ap >= 0.99 ? 'ap-perfect' : ap >= 0.7 ? 'ap-good' : 'ap-low';
+
+      resultsEl.innerHTML = `
+        <div class="eval-wrap">
+          <div class="eval-header">
+            <h2>Evaluation Results</h2>
+            <span class="map-score">MAP = ${data.map}</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="eval-table">
+              <thead>
+                <tr>
+                  <th>Query</th>
+                  <th>AP</th>
+                  <th>#Rel</th>
+                  <th>#Ret</th>
+                  <th>P@5</th>
+                  <th>R@5</th>
+                  <th>P@10</th>
+                  <th>R@10</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.queries.map(q => `
+                  <tr>
+                    <td>${esc(q.query)}</td>
+                    <td class="${apClass(q.ap)}">${q.ap.toFixed(3)}</td>
+                    <td>${q.num_relevant}</td>
+                    <td>${q.num_retrieved}</td>
+                    <td>${q.precision_at?.['5']?.toFixed(3) ?? '—'}</td>
+                    <td>${q.recall_at?.['5']?.toFixed(3) ?? '—'}</td>
+                    <td>${q.precision_at?.['10']?.toFixed(3) ?? '—'}</td>
+                    <td>${q.recall_at?.['10']?.toFixed(3) ?? '—'}</td>
+                  </tr>`).join('')}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Mean Average Precision</td>
+                  <td colspan="7">${data.map}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+
+    } catch (err) {
+      metaEl.innerHTML = `<span style="color:#b91c1c">Evaluation failed: ${esc(err.message)}</span>`;
+    } finally {
+      evalBtn.disabled    = false;
+      evalBtn.textContent = 'Evaluate';
+    }
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────
   function esc(s) {
     return String(s ?? '')
       .replace(/&/g,'&amp;').replace(/</g,'&lt;')
@@ -525,6 +621,7 @@
     if (e.key === 'Enter') doSearch();
   });
   document.getElementById('searchBtn').addEventListener('click', doSearch);
+  document.getElementById('evalBtn').addEventListener('click', doEvaluate);
 </script>
 </body>
 </html>
